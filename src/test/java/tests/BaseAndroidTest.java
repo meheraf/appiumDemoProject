@@ -22,7 +22,8 @@ public class BaseAndroidTest {
     protected static final int PORT = 4723;
     protected static final int MAX_WAIT = 10;
     private static final int DEFAULT_SWIPE_TIMEOUT = 500;
-    public static final String APP_ID = "com.appiumpro.the_app";
+    //TODO: set app id
+    public static final String APP_ID = "";
     //TODO: set device id
     private static final String UDID = "";
 
@@ -53,7 +54,6 @@ public class BaseAndroidTest {
     @AfterMethod
     public void afterMethod() {
         //TODO: add the logic to shut down application
-        driver.terminateApp(APP_ID);
         if (driver != null) {
             driver.quit();
         }
