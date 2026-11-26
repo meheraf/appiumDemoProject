@@ -4,34 +4,40 @@ import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 import io.appium.java_client.service.local.AppiumDriverLocalService;
 import io.appium.java_client.service.local.AppiumServiceBuilder;
+import io.qameta.allure.Attachment;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Point;
+import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.interactions.PointerInput;
 import org.openqa.selenium.interactions.Sequence;
+import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.testng.ITestResult;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
-import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.BeforeClass;
 
 import java.time.Duration;
 import java.util.List;
 
 public class BaseAndroidTest {
-
     protected static final String IP_ADDRESS = "127.0.0.1";
     protected static final int PORT = 4723;
     protected static final int MAX_WAIT = 10;
     private static final int DEFAULT_SWIPE_TIMEOUT = 500;
     //TODO: set app id
-    public static final String APP_ID = "";
+    public static final String APP_ID = "com.appiumpro.the_app";
     //TODO: set device id
-    private static final String UDID = "";
+    private static final String UDID = "R83XB0NXRRF";
 
     private AppiumDriverLocalService service;
     protected AndroidDriver driver;
     protected WebDriverWait wait;
 
-    @BeforeMethod
+    // Changed from @BeforeMethod to @BeforeClass so the app boots only once
+    @BeforeClass
     public void beforeClass() {
         service = new AppiumServiceBuilder()
                 .withIPAddress(IP_ADDRESS)
@@ -45,16 +51,28 @@ public class BaseAndroidTest {
                 .setUdid(UDID)
                 .noReset()
                 .setAppPackage(APP_ID)
+                .setAppActivity("com.appiumpro.the_app.MainActivity")
                 .eventTimings();
         options.setCapability("appium:chromedriverAutodownload", true);
         driver = new AndroidDriver(service.getUrl(), options);
+        driver.activateApp(APP_ID);
         wait = new WebDriverWait(driver, Duration.ofSeconds(MAX_WAIT));
     }
 
-    @AfterMethod
-    public void afterMethod() {
-        //TODO: add the logic to shut down application
+    // Keep @AfterMethod ONLY for checking test failures and attaching screenshots
+    @AfterMethod(alwaysRun = true)
+    public void captureScreenshotOnFailure(ITestResult result) {
+        if (result.getStatus() == ITestResult.FAILURE && driver != null) {
+            takeScreenshot("Failure Screenshot - " + result.getName());
+            attachTextLog("Error Details", result.getThrowable().toString());
+        }
+    }
+
+    // Moved driver.quit() and service.stop() to @AfterClass so it shuts down once at the very end
+    @AfterClass(alwaysRun = true)
+    public void afterClass() {
         if (driver != null) {
+            driver.terminateApp(APP_ID);
             driver.quit();
         }
         if (service != null) {
@@ -62,9 +80,19 @@ public class BaseAndroidTest {
         }
     }
 
+    @Attachment(value = "{screenshotName}", type = "image/png")
+    public byte[] takeScreenshot(String screenshotName) {
+        return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+    }
+
+    @Attachment(value = "{title}", type = "text/plain")
+    public String attachTextLog(String title, String message) {
+        return message;
+    }
+
     protected void waitAndClick(By locator) {
-        //TODO: wait for element clickable
-        //TODO: click the element
+        wait.until(ExpectedConditions.elementToBeClickable(locator));
+        driver.findElement(locator).click();    
     }
 
     protected void scrollToElement(By childLocator) {
